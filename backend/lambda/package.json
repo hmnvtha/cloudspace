@@ -1,0 +1,16 @@
+{
+  "name": "cloudstore-lambda-functions",
+  "version": "1.0.0",
+  "description": "Lambda functions for CloudStore file management",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "aws-sdk": "^2.1400.0",
+    "uuid": "^9.0.0"
+  },
+  "keywords": ["aws", "lambda", "s3", "dynamodb", "file-storage"],
+  "author": "CloudStore Team",
+  "license": "MIT"
+}
