@@ -4,8 +4,9 @@ import AuthService from "./auth"
 class CloudStoreAPI {
   constructor() {
     // Use environment variable or fallback to your actual API Gateway URL
+    // TODO: Replace with your actual API Gateway endpoint
     this.baseURL =
-      process.env.REACT_APP_API_URL || "https://ktomc77pg3.execute-api.ap-south-1.amazonaws.com/newstagefirst"
+      process.env.REACT_APP_API_URL || "https://YOUR_API_GATEWAY_ID.execute-api.YOUR_REGION.amazonaws.com/YOUR_STAGE"
 
     console.log("API BaseURL being used:", this.baseURL)
   }
@@ -14,6 +15,8 @@ class CloudStoreAPI {
   getUserId() {
     const userId = AuthService.getUserId()
     console.log("Current user ID:", userId)
+    console.log("Current user:", AuthService.currentUser)
+    console.log("Is authenticated:", AuthService.isUserAuthenticated())
     return userId
   }
 
@@ -27,8 +30,17 @@ class CloudStoreAPI {
 
   async uploadFile(file, progressCallback = null) {
     try {
+      console.log("=== UPLOAD DEBUG INFO ===")
       console.log("Starting file upload process for:", file.name)
+      console.log("File size:", file.size, "bytes")
+      console.log("File type:", file.type)
+      
       const userId = this.getUserId()
+      console.log("User ID for upload:", userId)
+      
+      if (!userId) {
+        throw new Error("User not authenticated - no user ID available")
+      }
 
       // Validate file
       if (!file) {
@@ -43,6 +55,8 @@ class CloudStoreAPI {
       // Report initial progress
       if (progressCallback) progressCallback(0)
 
+      console.log("Making request to:", `${this.baseURL}/files`)
+      
       // Step 1: Get pre-signed URL from Lambda
       const uploadResponse = await fetch(`${this.baseURL}/files`, {
         method: "POST",
@@ -57,11 +71,16 @@ class CloudStoreAPI {
 
       if (!uploadResponse.ok) {
         const errorText = await uploadResponse.text()
-        console.error("Upload preparation failed:", errorText)
-        throw new Error(`Upload preparation failed: ${uploadResponse.status} ${uploadResponse.statusText}`)
+        console.error("Upload preparation failed:")
+        console.error("Status:", uploadResponse.status, uploadResponse.statusText)
+        console.error("Response:", errorText)
+        console.error("Headers:", Object.fromEntries(uploadResponse.headers.entries()))
+        throw new Error(`Upload preparation failed: ${uploadResponse.status} ${uploadResponse.statusText}. Response: ${errorText}`)
       }
 
+      console.log("Upload response status:", uploadResponse.status)
       const uploadData = await uploadResponse.json()
+      console.log("Upload response data:", uploadData)
       const { fileId, uploadUrl, s3Key } = uploadData
 
       if (!uploadUrl) {

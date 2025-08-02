@@ -1,4 +1,4 @@
-"use client"
+
 
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
@@ -15,6 +15,9 @@ const Dashboard = () => {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(true)
   const [success, setSuccess] = useState("")
+  const [uploadProgress, setUploadProgress] = useState({})
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [deleting, setDeleting] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -75,12 +78,39 @@ const Dashboard = () => {
     setUploading(true)
     setError("")
     setSuccess("")
+    setUploadProgress({})
 
     try {
+      // Initialize progress tracking for each file
+      const initialProgress = {}
+      Array.from(selectedFiles).forEach(file => {
+        initialProgress[file.name] = { status: 'preparing', progress: 0 }
+      })
+      setUploadProgress(initialProgress)
+
       const uploadPromises = Array.from(selectedFiles).map(async (file) => {
         try {
           console.log("Uploading file:", file.name)
-          const result = await CloudStoreAPI.uploadFile(file)
+          
+          // Update status to uploading
+          setUploadProgress(prev => ({
+            ...prev,
+            [file.name]: { status: 'uploading', progress: 0 }
+          }))
+
+          const result = await CloudStoreAPI.uploadFile(file, (progress) => {
+            // Update progress callback
+            setUploadProgress(prev => ({
+              ...prev,
+              [file.name]: { status: 'uploading', progress }
+            }))
+          })
+
+          // Update status to completed
+          setUploadProgress(prev => ({
+            ...prev,
+            [file.name]: { status: 'completed', progress: 100 }
+          }))
 
           return {
             id: result.fileId,
@@ -88,10 +118,17 @@ const Dashboard = () => {
             size: CloudStoreAPI.formatFileSize(result.fileSize),
             dateUploaded: new Date().toLocaleDateString(),
             fileId: result.fileId,
-            uploadStatus: result.uploadStatus,
+            uploadStatus: 'completed',
           }
         } catch (err) {
           console.error(`Failed to upload ${file.name}:`, err)
+          
+          // Update status to failed
+          setUploadProgress(prev => ({
+            ...prev,
+            [file.name]: { status: 'failed', progress: 0 }
+          }))
+          
           throw new Error(`Failed to upload ${file.name}: ${err.message}`)
         }
       })
@@ -102,6 +139,11 @@ const Dashboard = () => {
         setSuccess(`Successfully uploaded ${uploadedFiles.length} file(s)`)
         // Reload files to get the latest data with download URLs
         await loadFiles()
+        
+        // Clear progress after a delay
+        setTimeout(() => {
+          setUploadProgress({})
+        }, 3000)
       }
     } catch (err) {
       console.error("Upload error:", err)
@@ -136,21 +178,34 @@ const Dashboard = () => {
     const file = files.find((f) => f.id === fileId)
     if (!file) return
 
-    if (!window.confirm(`Are you sure you want to delete "${file.name}"?`)) {
-      return
-    }
+    setDeleteConfirm(file)
+  }
 
+  const confirmDelete = async () => {
+    if (!deleteConfirm) return
+
+    const fileId = deleteConfirm.id
+    const fileName = deleteConfirm.name
+
+    setDeleting(fileId)
     setError("")
 
     try {
-      await CloudStoreAPI.deleteFile(fileId)
+      // Only remove from UI, keep in backend storage
       setFiles((prev) => prev.filter((file) => file.id !== fileId))
-      setSuccess(`Deleted ${file.name}`)
-      console.log("File deleted successfully:", fileId)
+      setSuccess(`Removed ${fileName} from view (file preserved in storage)`)
+      console.log("File removed from UI:", fileId, "- Backend file preserved")
     } catch (err) {
-      console.error("Delete error:", err)
-      setError("Delete failed: " + (err.message || err))
+      console.error("Remove error:", err)
+      setError("Remove failed: " + (err.message || err))
+    } finally {
+      setDeleting(null)
+      setDeleteConfirm(null)
     }
+  }
+
+  const cancelDelete = () => {
+    setDeleteConfirm(null)
   }
 
   const handleDrag = (e) => {
@@ -257,6 +312,32 @@ const Dashboard = () => {
           </div>
         </section>
 
+        {/* Upload Progress Section */}
+        {Object.keys(uploadProgress).length > 0 && (
+          <section className="upload-progress">
+            <h3>Upload Progress</h3>
+            {Object.entries(uploadProgress).map(([fileName, progress]) => (
+              <div key={fileName} className="progress-item">
+                <div className="progress-header">
+                  <span className="file-name">{fileName}</span>
+                  <span className={`status ${progress.status}`}>
+                    {progress.status === 'preparing' && 'Preparing...'}
+                    {progress.status === 'uploading' && `${progress.progress}%`}
+                    {progress.status === 'completed' && 'Complete'}
+                    {progress.status === 'failed' && 'Failed'}
+                  </span>
+                </div>
+                <div className="progress-bar">
+                  <div 
+                    className={`progress-fill ${progress.status}`}
+                    style={{ width: `${progress.progress}%` }}
+                  ></div>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* File List Section */}
         <section className="file-list">
           <h2>Your Files ({files.length})</h2>
@@ -303,8 +384,23 @@ const Dashboard = () => {
                       </>
                     )}
                   </button>
-                  <button className="delete-btn" onClick={() => handleDelete(file.id)} title="Delete file">
-                    <Trash2 size={16} />
+                  <button 
+                    className="delete-btn" 
+                    onClick={() => handleDelete(file.id)} 
+                    disabled={deleting === file.id}
+                    title="Remove file from view (preserves backend storage)"
+                  >
+                    {deleting === file.id ? (
+                      <>
+                        <RefreshCw size={16} className="animate-spin" />
+                        Removing...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 size={16} />
+                        Delete
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -312,6 +408,52 @@ const Dashboard = () => {
           )}
         </section>
       </main>
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirm && (
+        <div className="modal-overlay" onClick={cancelDelete}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <AlertCircle size={24} className="text-orange-500" />
+              <h3>Remove File from View</h3>
+            </div>
+            <div className="modal-body">
+              <p>Remove this file from your view? The file will remain safely stored in the backend.</p>
+              <div className="file-info-modal">
+                <File size={16} />
+                <span>{deleteConfirm.name}</span>
+              </div>
+              <p className="info-text">This file will be hidden from your dashboard but preserved in storage.</p>
+            </div>
+            <div className="modal-actions">
+              <button 
+                className="cancel-btn" 
+                onClick={cancelDelete}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button 
+                className="confirm-delete-btn" 
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? (
+                  <>
+                    <RefreshCw size={16} className="animate-spin" />
+                    Removing...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={16} />
+                    Remove from View
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

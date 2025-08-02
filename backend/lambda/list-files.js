@@ -7,8 +7,10 @@ const s3 = new AWS.S3({
   region: process.env.AWS_REGION || "ap-south-1",
 })
 
-const BUCKET_NAME = process.env.S3_BUCKET_NAME || "cloudstore-users-files"
-const TABLE_NAME = process.env.DYNAMODB_TABLE_NAME || "cloudstore-files-metadata"
+// TODO: Replace with your actual S3 bucket name
+const BUCKET_NAME = process.env.S3_BUCKET_NAME || "your-bucket-name"
+// TODO: Replace with your actual DynamoDB table name
+const TABLE_NAME = process.env.DYNAMODB_TABLE_NAME || "your-table-name"
 
 exports.handler = async (event) => {
   console.log("List files event:", JSON.stringify(event, null, 2))

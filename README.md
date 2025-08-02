@@ -1,95 +1,90 @@
-# AWS Cloud Storage App
+# CloudStore - AWS Cloud Storage Application
 
-A React-based cloud storage application built with Create React App, featuring AWS Cognito authentication and S3 file storage.
+> **Portfolio Project**: A full-stack cloud storage application showcasing modern web development and AWS cloud architecture.
 
-## 🚀 Features
+## 🎯 Project Overview
 
-- **User Authentication**: AWS Cognito integration for secure user registration and login
-- **File Management**: Upload, download, and delete files using AWS S3
-- **Responsive Design**: Built with Tailwind CSS and Radix UI components
-- **Modern UI**: Dark/light theme support with beautiful components
-- **AWS Integration**: Full AWS ecosystem integration (Cognito, S3, Lambda)
+CloudStore is a comprehensive cloud storage solution built with modern web technologies and AWS serverless architecture. This project demonstrates expertise in full-stack development, cloud computing, and scalable application design.
+
+## 🏗️ Architecture
+
+```
+┌─────────────────┐    ┌──────────────┐    ┌─────────────────┐
+│   React.js      │───▶│ API Gateway  │───▶│ Lambda Functions│
+│   Frontend      │    │              │    │                 │
+└─────────────────┘    └──────────────┘    └─────────────────┘
+         │                       │                    │
+         │                       │                    ▼
+         │                       │            ┌─────────────────┐
+         │                       │            │   DynamoDB      │
+         │                       │            │   (Metadata)    │
+         │                       │            └─────────────────┘
+         │                       │                    │
+         ▼                       │                    ▼
+┌─────────────────┐              │            ┌─────────────────┐
+│ AWS Cognito     │              │            │      S3         │
+│ Authentication  │              │            │ (File Storage)  │
+└─────────────────┘              │            └─────────────────┘
+                                 │                    │
+                                 ▼                    ▼
+                         ┌──────────────┐    ┌─────────────────┐
+                         │ CloudWatch   │    │   S3 Triggers   │
+                         │ (Monitoring) │    │ (Event Driven)  │
+                         └──────────────┘    └─────────────────┘
+```
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: React 18, Create React App
-- **Styling**: Tailwind CSS, Radix UI
-- **Authentication**: AWS Cognito
-- **Storage**: AWS S3
-- **Build Tool**: CRACO for configuration
-- **State Management**: React Hooks
+- **Frontend:** - React.js, Lucide Icons, Amplify
+- **Backend:** - AWS Lambda, API Gateway, DynamoDB
+- **Auth & Storage:** - AWS Cognito, AWS S3
+- **DevOps:** - Git, AWS CLI, CloudFormation, CloudWatch
+- **Tools:** - Postman, VS Code
 
-## 📦 Installation
 
-1. Clone the repository:
-```bash
-git clone <your-repo-url>
-cd awscloud
-```
+## 🚀 Key Features
 
-2. Install dependencies:
-```bash
-npm install
-```
+- **🔐 User Auth:** - Sign up, login, password reset (via Cognito)
+- **📂 File Upload:** - Drag & drop, upload progress
+- **📜 Metadata:** - Stored in DynamoDB
+- **⬇️ Download/Delete:** - Secure via pre-signed S3 URLs
+- **Responsive Design**
 
-3. Set up environment variables:
-```bash
-cp .env.example .env
-```
 
-4. Update `.env` with your AWS credentials:
-```env
-REACT_APP_AWS_REGION=your-aws-region
-REACT_APP_USER_POOL_ID=your-user-pool-id
-REACT_APP_USER_POOL_WEB_CLIENT_ID=your-user-pool-client-id
-REACT_APP_S3_BUCKET=your-s3-bucket-name
-```
+## 📊 Technical Highlights
 
-## 🏃‍♂️ Running the App
+- **Serverless architecture:** cost-effective, auto-scalable
+- RESTful APIs with API Gateway + Lambda
+- Event-driven triggers via S3
+- Real-time logging with CloudWatch
+- Clean, modular React code using Hooks
 
-```bash
-npm start
-```
 
-The app will run on `http://localhost:3000`
+## Application Flow
 
-## 🏗️ Building for Production
+1. **User Registration/Login** → AWS Cognito authentication
+2. **File Upload** → React frontend → API Gateway → Lambda → S3
+3. **File Processing** → S3 trigger → Lambda → DynamoDB metadata update
+4. **File Listing** → Lambda → DynamoDB query → Frontend display
+5. **File Download** → Pre-signed URL generation → Direct S3 access
 
-```bash
-npm run build
-```
 
-## 🔧 AWS Setup
+## 📈 Learning outcomes
 
-The project includes setup scripts for AWS infrastructure:
+- **Full-stack development** with modern technologies
+- **Cloud architecture** design and implementation
+- **Problem-solving** and debugging capabilities
+- **Code organization** and maintainability
+- **Documentation** and technical communication
+- **Security awareness** and implementation
+- **Performance optimization** techniques
+- **Industry best practices** and standards
 
-- `aws-config/setup-cognito.ps1` - Sets up Cognito User Pool
-- `aws-config/setup-infrastructure.sh` - Sets up S3 and Lambda functions
 
-## 📁 Project Structure
+## 💼 About the Developer
 
-```
-src/
-├── components/          # Reusable UI components
-├── pages/              # Page components (Login, Signup, Dashboard)
-├── hooks/              # Custom React hooks
-├── lib/                # Utility functions
-├── services/           # API and authentication services
-└── styles/             # CSS styles
-```
+**HemNaveetha** -  Passionate about problem-solving, critical thinking, and exploring new technologies. Proficient in Java and MySQL, with growing expertise in cloud computing and backend development.
 
-## 🤝 Contributing
+- 📧 **Email**: hemnaveetha@gmail.com
 
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
 
-## 📄 License
-
-This project is licensed under the MIT License.
-
-## 🆘 Support
-
-If you encounter any issues, please check the troubleshooting guide or open an issue on GitHub.

@@ -2,40 +2,12 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.js
 
-# testing
-/coverage
+# next.js
+/.next/
+/out/
 
 # production
-/build
-
-# misc
-.DS_Store
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# IDE
-.vscode/
-.idea/
-
-# AWS
-.aws/
-
-# Logs
-logs
-*.log
-
-# CRACO
-.craco/
 /build
 
 # debug
@@ -53,3 +25,55 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# setup and conversion scripts
+convert-ts-to-js.sh
+quick-commit.bat
+aws-config/setup-cognito.sh
+aws-config/setup-cognito.ps1
+backend/lambda/deploy.sh
+backend/lambda/deploy.ps1
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# AWS and sensitive files
+aws-config/credentials
+*.pem
+*.key
+.aws/
+
+# Backend sensitive configuration
+backend/lambda/.env
+backend/lambda/.env.*
+backend/lambda/config.json
+backend/lambda/secrets.json
+backend/infrastructure/.env
+backend/infrastructure/parameters.json
+backend/infrastructure/secrets.yaml
+CONFIGURATION.md
+
+# CloudFormation and deployment artifacts
+backend/infrastructure/packaged-template.yaml
+backend/infrastructure/deployment-*.json
+backend/lambda/deployment-package.zip
+backend/lambda/*.zip
+backend/lambda/node_modules/
+
+# Temporary files
+*.tmp
+*.temp
+*.log
