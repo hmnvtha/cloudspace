@@ -25,7 +25,7 @@ class CloudStoreAPI {
     }
   }
 
-  async uploadFile(file) {
+  async uploadFile(file, progressCallback = null) {
     try {
       console.log("Starting file upload process for:", file.name)
       const userId = this.getUserId()
@@ -39,6 +39,9 @@ class CloudStoreAPI {
         // 100MB limit
         throw new Error("File size must be less than 100MB")
       }
+
+      // Report initial progress
+      if (progressCallback) progressCallback(0)
 
       // Step 1: Get pre-signed URL from Lambda
       const uploadResponse = await fetch(`${this.baseURL}/files`, {
@@ -67,21 +70,47 @@ class CloudStoreAPI {
 
       console.log("Got pre-signed URL for file:", fileId)
 
-      // Step 2: Upload file directly to S3 using pre-signed URL
-      const s3Response = await fetch(uploadUrl, {
-        method: "PUT",
-        body: file,
-        headers: {
-          "Content-Type": file.type || "application/octet-stream",
-        },
-      })
+      // Report 25% progress after getting pre-signed URL
+      if (progressCallback) progressCallback(25)
 
-      if (!s3Response.ok) {
-        console.error("S3 upload failed:", s3Response.status, s3Response.statusText)
-        throw new Error(`S3 upload failed: ${s3Response.status} ${s3Response.statusText}`)
+      // Step 2: Upload file directly to S3 using XMLHttpRequest for progress tracking
+      const uploadToS3 = () => {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest()
+          
+          // Track upload progress
+          xhr.upload.addEventListener('progress', (event) => {
+            if (event.lengthComputable && progressCallback) {
+              const uploadProgress = 25 + (event.loaded / event.total) * 70 // 25% to 95%
+              progressCallback(Math.round(uploadProgress))
+            }
+          })
+
+          xhr.addEventListener('load', () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              if (progressCallback) progressCallback(95)
+              resolve(xhr)
+            } else {
+              reject(new Error(`S3 upload failed: ${xhr.status} ${xhr.statusText}`))
+            }
+          })
+
+          xhr.addEventListener('error', () => {
+            reject(new Error('S3 upload failed: Network error'))
+          })
+
+          xhr.open('PUT', uploadUrl)
+          xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
+          xhr.send(file)
+        })
       }
 
+      await uploadToS3()
+
       console.log("File uploaded successfully to S3:", fileId)
+
+      // Report final progress
+      if (progressCallback) progressCallback(100)
 
       return {
         fileId,
